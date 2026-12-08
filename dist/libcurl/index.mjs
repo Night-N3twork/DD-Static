@@ -6398,24 +6398,29 @@ var LibcurlClient = class {
     if (this.transport)
       libcurl.transport = this.transport;
     libcurl.set_websocket(this.wisp);
+    if (!libcurl.ready) {
+      await new Promise((resolve, reject) => {
+        if (libcurl.ready) {
+          resolve(null);
+          return;
+        }
+        libcurl.events.addEventListener("libcurl_load", () => {
+          console.log("loaded libcurl.js v" + libcurl.version.lib);
+          resolve(null);
+        }, { once: true });
+        libcurl.events.addEventListener("libcurl_abort", (event) => {
+          reject(event.detail);
+        }, { once: true });
+      });
+    } else {
+      console.log("running libcurl.js v" + libcurl.version.lib);
+    }
     this.session = new libcurl.HTTPSession({
       proxy: this.proxy
     });
     if (this.connections)
       this.session.set_connections(...this.connections);
     this.ready = libcurl.ready;
-    if (this.ready) {
-      console.log("running libcurl.js v" + libcurl.version.lib);
-      return;
-    }
-    ;
-    await new Promise((resolve, reject) => {
-      libcurl.onload = () => {
-        console.log("loaded libcurl.js v" + libcurl.version.lib);
-        this.ready = true;
-        resolve(null);
-      };
-    });
   }
   ready = false;
   async meta() {
